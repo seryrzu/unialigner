@@ -101,40 +101,35 @@ namespace io {
                 choose_next_pos(cur_end - overlap);
                 return;
             }
-            while (stream != nullptr){
-                std::string id, seq;
-                std::getline(*stream, id);
-                std::getline(*stream, seq);
-                trim(seq);
-                if (!id.empty() and !seq.empty()) {
-                    std::stringstream ss;
-                    ss << seq;
-                    size_t cnt = 0;
-                    while(stream->peek() != EOF && stream->peek() != '>' && stream->peek() != '+') {
-                        std::getline(*stream, seq);
-                        trim(seq);
-                        if (seq.empty())
-                            break;
-                        ss << seq;
-                        cnt += 1;
-                    }
-                    next = {ss.str(), std::move(trim(id.substr(1, id.size() - 1)))};
-                    choose_next_pos(0);
-                    cur_start = 0;
-                    if(fastq) {
-                        std::getline(*stream, id);
-                        size_t qlen= 0;
-                        while(!stream->eof() && qlen < next.size()) {
-                            std::getline(*stream, seq);
-                            trim(seq);
-                            qlen += seq.size();
-                            if (seq.empty())
-                                break;
-                        }
-                    }
-                    return;
+            while (stream != nullptr) {
+                std::string id, line, seq;
+                if (!std::getline(*stream, id) || id.empty()) {
+                    nextFile();
+                    continue;
                 }
-                nextFile();
+
+                // Leave the next FASTA header or FASTQ separator in the stream.
+                const char delimiter = fastq ? '+' : '>';
+                while (stream->peek() != delimiter && std::getline(*stream, line)) {
+                    seq += trim(std::move(line));
+                }
+                if (seq.empty()) {
+                    nextFile();
+                    continue;
+                }
+
+                if (fastq) {
+                    std::getline(*stream, line);  // '+' separator
+                    size_t qlen = 0;
+                    while (qlen < seq.size() && std::getline(*stream, line)) {
+                        qlen += trim(std::move(line)).size();
+                    }
+                }
+
+                next = {std::move(seq), trim(id.substr(1))};
+                choose_next_pos(0);
+                cur_start = 0;
+                return;
             }
             next = StringContig();
             cur_start = 0;

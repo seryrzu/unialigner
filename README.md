@@ -23,7 +23,8 @@ To build UniAligner from source, one needs Linux, GNU make and C++-20 compatible
 
 Then UniAligner will be available at `./build/bin/tandem_aligner`.
 
-To launch a test launch: `make test_launch` (typically instant).
+Run `make test_launch` from the same directory to check the bundled alignment
+and FASTA line endings. The tests require Python 3.
 
 ## Synopsis
 
@@ -33,7 +34,17 @@ To align sequences `first.fasta` and `second.fasta` and save the alignment into 
   ./build/bin/tandem_aligner --first first.fasta --second second.fasta -o output_dir
 ```
 
-CIGAR string will be saved to `output_dir/cigar.txt`
+The CIGAR string is saved to `output_dir/cigar.txt`.
+
+UniAligner accepts FASTA with Unix (LF) or Windows (CRLF) line endings.
+Older builds, including v0.1, can count carriage returns as sequence characters
+and produce an incorrect alignment. If you used CRLF input with an affected
+build, rerun the alignment with this fix or convert both inputs to LF first.
+For plain FASTA files, this command writes a new copy and preserves the original.
+
+```sh
+tr -d '\r' < first.fasta > first.lf.fasta
+```
 
 ## Citation
 
