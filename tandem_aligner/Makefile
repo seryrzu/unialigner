@@ -21,6 +21,7 @@ test_launch: tandem_aligner
 		--debug
 	grep -q "Thank you for using TandemAligner!" test_dataset/test_launch/tandem_aligner.log
 	diff test_dataset/test_launch/cigar.txt test_dataset/true_cigar.txt
+	python3 src/tests/test_fasta_line_endings.py build/bin/tandem_aligner
 
 clean:
 	-rm -r build

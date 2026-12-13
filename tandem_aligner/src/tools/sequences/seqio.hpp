@@ -104,17 +104,20 @@ namespace io {
             while (stream != nullptr){
                 std::string id, seq;
                 std::getline(*stream, id);
-                std::getline(*stream, seq);
-                trim(seq);
+                // getline consumes LF but leaves the CR in a CRLF line ending.
+                while (std::getline(*stream, seq)) {
+                    seq = trim(std::move(seq));
+                    if (!seq.empty() || fastq)
+                        break;
+                }
                 if (!id.empty() and !seq.empty()) {
                     std::stringstream ss;
                     ss << seq;
                     size_t cnt = 0;
                     while(stream->peek() != EOF && stream->peek() != '>' && stream->peek() != '+') {
-                        std::getline(*stream, seq);
-                        trim(seq);
-                        if (seq.empty())
+                        if (!std::getline(*stream, seq))
                             break;
+                        seq = trim(std::move(seq));
                         ss << seq;
                         cnt += 1;
                     }
@@ -126,7 +129,7 @@ namespace io {
                         size_t qlen= 0;
                         while(!stream->eof() && qlen < next.size()) {
                             std::getline(*stream, seq);
-                            trim(seq);
+                            seq = trim(std::move(seq));
                             qlen += seq.size();
                             if (seq.empty())
                                 break;
